@@ -3,6 +3,7 @@ import { readdirSync, existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { articleListT } from "./src/types/article";
 import { contentPerPage } from "./src/consts";
+import { redirects } from "./src/redirects";
 
 const pf = performance;
 let pf_start: number;
@@ -132,6 +133,32 @@ const build = async (endpoint: string) => {
   resetTimer();
   await Promise.all(fetchPromises).then(() =>
     log(`✅ Fetched ${fetchPromises.length} pages (${estimated()}ms)`),
+  );
+
+  const redirectPromises = Object.entries(redirects).map(async ([from, to]) => {
+    const url = getURL(`/articles/${to}`);
+    const html = `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Redirecting…</title>
+<link rel="canonical" href="${url}">
+<script>location.replace("${url}");</script>
+<meta http-equiv="refresh" content="0; url=${url}">
+<meta name="robots" content="noindex">
+</head>
+<body>
+<a href="${url}">Redirecting to ${url}</a>
+</body>
+</html>`;
+    const path = `dist/articles/${from}/index.html`;
+    const res = await minifier(html);
+    await Bun.write(path, res);
+    log("↩️", path);
+  });
+  resetTimer();
+  await Promise.all(redirectPromises).then(() =>
+    log(`✅ Built ${redirectPromises.length} redirects (${estimated()}ms)`),
   );
 
   const publicFiles = readdirSync("public");

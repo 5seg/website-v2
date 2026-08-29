@@ -1,0 +1,17 @@
+export const redirects: Record<string, string> = {
+  "h6k63n6u4xnqhsz91i39aw57": "first-post",
+  "ug5n4h7nn4es0oy4m2d1n9xw": "golang-study-day-1",
+  "x5q4srqoah17igu5vf2i9vto": "linux-network-delay",
+  "ouoq223w59kpzcyo2c7i7it0": "linux-volume-auto-change",
+  "ez01o9hbdahkwk0ebl9bryek": "website-optimization-part-1",
+  "grbl6ybhgqgkv0hbon8zqt78": "ovh-to-ddps",
+  "okvx6x13kr9ndo3hez70univ": "pam-broke-my-server",
+  "jesnbtriyo6fr2b97ukza3nv": "website-optimization-part-2",
+  "zes2t3fxc1khtf1869wouxcz": "umami-introduction",
+  "g8haslaaim0x2km9y59zrao0": "bun-markdown",
+  "lr2u9usbmiadvyxr6gwe4167": "void-linux",
+  "uvskcl6fy1gd1t9xdwvdc67m": "ddps-to-vultr",
+  "w3j6m13df2ldg5ub3oj66o5d": "adguard-home-to-pihole",
+  "wokaa6u2fqqls4qs2z2w886r": "playlist-diff-downloader-and-ai",
+  "nysk6aoumumoikxkndc2w4t4": "opencode-go",
+};
