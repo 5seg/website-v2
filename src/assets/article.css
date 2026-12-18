@@ -43,6 +43,29 @@ body {
     content: "####";
     margin-right: calc(var(--spacing) * 2);
   }
+  :is(h1, h2, h3, h4, h5, h6) {
+    scroll-margin-top: calc(var(--spacing) * 4);
+  }
+  .heading-anchor {
+    margin-left: calc(var(--spacing) * 2);
+    color: #917378;
+    font-size: 0.8em;
+    font-weight: normal;
+    text-decoration: none;
+    vertical-align: middle;
+    opacity: 0.35;
+    transition: opacity 0.15s ease;
+  }
+  :is(h1, h2, h3, h4, h5, h6):hover > .heading-anchor,
+  .heading-anchor:hover,
+  .heading-anchor:focus-visible {
+    opacity: 1;
+  }
+  .heading-anchor:focus-visible {
+    outline: 2px solid #917378;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
   ul {
     list-style: disc;
     margin-left: 1.25em;
