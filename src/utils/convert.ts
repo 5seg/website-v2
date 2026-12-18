@@ -93,7 +93,7 @@ const videoExtensions = new Set([
 
 const isVideoUrl = (url: string) => {
   try {
-    const { pathname } = new URL(url, "https://example.com");
+    const { pathname } = new URL(url);
     const match = pathname.match(/\.([a-z0-9]+)$/i);
     return match !== null && videoExtensions.has(match[1].toLowerCase());
   } catch {
