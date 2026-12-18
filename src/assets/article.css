@@ -47,6 +47,13 @@ body {
     list-style: disc;
     margin-left: 1.25em;
   }
+  video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: calc(var(--spacing) * 2) 0;
+    border-radius: var(--radius-xl);
+  }
 }
 
 code > pre.shiki {
