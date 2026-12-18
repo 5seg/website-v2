@@ -49,6 +49,114 @@ const highlight = async (html: string) => {
   return rewriter.transform(html);
 };
 
+const headingSelector = "h1, h2, h3, h4, h5, h6";
+
+const decodeHtmlEntities = (value: string) => {
+  const namedEntities: Record<string, string> = {
+    amp: "&",
+    apos: "'",
+    gt: ">",
+    lt: "<",
+    nbsp: "\u00a0",
+    quot: '"',
+  };
+  return value.replace(
+    /&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi,
+    (match, entity: string) => {
+      if (entity.startsWith("#")) {
+        const hex = entity[1] === "x" || entity[1] === "X";
+        const code = Number.parseInt(
+          hex ? entity.slice(2) : entity.slice(1),
+          hex ? 16 : 10,
+        );
+        if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) {
+          return match;
+        }
+        try {
+          return String.fromCodePoint(code);
+        } catch {
+          return match;
+        }
+      }
+      return namedEntities[entity.toLowerCase()] ?? match;
+    },
+  );
+};
+
+const slugifyHeading = (text: string) => {
+  const slug = decodeHtmlEntities(text)
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\p{M}\s-]/gu, "")
+    .replace(/[\s-]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || "section";
+};
+
+const collectHeadingTexts = (html: string) => {
+  const texts: string[] = [];
+  let current = -1;
+  new HTMLRewriter()
+    .on(headingSelector, {
+      element() {
+        current += 1;
+        texts.push("");
+      },
+      text(text) {
+        if (current >= 0) texts[current] += text.text;
+      },
+    })
+    .transform(html);
+  return texts;
+};
+
+const escapeHtml = (value: string) =>
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
+const headingLabel = (text: string) => {
+  const plain = decodeHtmlEntities(text).replace(/\s+/g, " ").trim();
+  if (!plain) return "この見出しへのリンク";
+  const chars = Array.from(plain);
+  const excerpt =
+    chars.length > 80 ? `${chars.slice(0, 79).join("")}…` : plain;
+  return `「${excerpt}」へのリンク`;
+};
+
+// Bun.markdown の headings.ids は日本語見出しで id が空になるため、
+// HTML 変換後に安定したスラッグを生成して id とアンカーを付与する
+const addHeadingLinks = (html: string) => {
+  const texts = collectHeadingTexts(html);
+  const usedIds = new Set<string>();
+  let index = 0;
+  return new HTMLRewriter()
+    .on(headingSelector, {
+      element(elem) {
+        const text = texts[index] ?? "";
+        index += 1;
+        const base = slugifyHeading(text);
+        let id = base;
+        let suffix = 1;
+        while (usedIds.has(id)) {
+          id = `${base}-${suffix}`;
+          suffix += 1;
+        }
+        usedIds.add(id);
+        elem.setAttribute("id", id);
+        elem.append(
+          `<a class="heading-anchor" href="#${encodeURIComponent(id)}" aria-label="${escapeHtml(headingLabel(text))}">#</a>`,
+          { html: true },
+        );
+      },
+    })
+    .transform(html);
+};
+
 const normalizeHref = (href: string) => {
   const value = href.trim();
   if (
@@ -101,16 +209,6 @@ const isVideoUrl = (url: string) => {
   }
 };
 
-const decodeHtmlEntities = (value: string) =>
-  value
-    .replaceAll("&quot;", '"')
-    .replaceAll("&#x27;", "'")
-    .replaceAll("&#39;", "'")
-    .replaceAll("&apos;", "'")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&amp;", "&");
-
 const escapeHtmlAttribute = (value: string) =>
   value
     .replaceAll("&", "&amp;")
@@ -153,5 +251,5 @@ const convertVideos = (html: string) =>
 
 export const convert = async (md: string) => {
   const html = Bun.markdown.html(md, { autolinks: true });
-  return highlight(normalizeLinks(convertVideos(html)));
+  return highlight(addHeadingLinks(normalizeLinks(convertVideos(html))));
 };
