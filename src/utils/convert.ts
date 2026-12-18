@@ -49,7 +49,35 @@ const highlight = async (html: string) => {
   return rewriter.transform(html);
 };
 
+const normalizeHref = (href: string) => {
+  const value = href.trim();
+  if (
+    value === "" ||
+    value.startsWith("/") ||
+    value.startsWith("#") ||
+    value.startsWith("?") ||
+    value.startsWith(".") ||
+    /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)
+  ) {
+    return href;
+  }
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+(?::\d+)?(?:[/?#]|$)/i.test(value)) {
+    return href;
+  }
+  return `https://${value}`;
+};
+
+const normalizeLinks = (html: string) =>
+  new HTMLRewriter()
+    .on("a[href]", {
+      element(elem) {
+        const href = elem.getAttribute("href");
+        if (href !== null) elem.setAttribute("href", normalizeHref(href));
+      },
+    })
+    .transform(html);
+
 export const convert = async (md: string) => {
   const html = Bun.markdown.html(md, { autolinks: true });
-  return highlight(html);
+  return highlight(normalizeLinks(html));
 };
