@@ -77,7 +77,81 @@ const normalizeLinks = (html: string) =>
     })
     .transform(html);
 
+const videoExtensions = new Set([
+  "mp4",
+  "m4v",
+  "mov",
+  "webm",
+  "ogv",
+  "ogm",
+  "mkv",
+  "avi",
+  "3gp",
+  "mpeg",
+  "mpg",
+]);
+
+const isVideoUrl = (url: string) => {
+  try {
+    const { pathname } = new URL(url, "https://example.com");
+    const match = pathname.match(/\.([a-z0-9]+)$/i);
+    return match !== null && videoExtensions.has(match[1].toLowerCase());
+  } catch {
+    return false;
+  }
+};
+
+const decodeHtmlEntities = (value: string) =>
+  value
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&#39;", "'")
+    .replaceAll("&apos;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+
+const escapeHtmlAttribute = (value: string) =>
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#x27;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+
+const convertVideos = (html: string) =>
+  new HTMLRewriter()
+    .on("img[src]", {
+      element(elem) {
+        const rawSrc = elem.getAttribute("src");
+        if (rawSrc === null) return;
+        const src = decodeHtmlEntities(rawSrc);
+        if (!isVideoUrl(src)) return;
+
+        const alt = elem.getAttribute("alt");
+        const title = elem.getAttribute("title");
+        const attrs = [
+          `src="${escapeHtmlAttribute(src)}"`,
+          "controls",
+          "playsinline",
+          'preload="metadata"',
+        ];
+        if (alt !== null && alt !== "") {
+          attrs.push(
+            `aria-label="${escapeHtmlAttribute(decodeHtmlEntities(alt))}"`,
+          );
+        }
+        if (title !== null && title !== "") {
+          attrs.push(
+            `title="${escapeHtmlAttribute(decodeHtmlEntities(title))}"`,
+          );
+        }
+        elem.replace(`<video ${attrs.join(" ")}></video>`, { html: true });
+      },
+    })
+    .transform(html);
+
 export const convert = async (md: string) => {
   const html = Bun.markdown.html(md, { autolinks: true });
-  return highlight(normalizeLinks(html));
+  return highlight(normalizeLinks(convertVideos(html)));
 };
