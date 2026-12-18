@@ -1,4 +1,5 @@
 import { Elysia, file, NotFoundError } from "elysia";
+import { parseJson } from "./utils/parseJson";
 import { html, Html } from "@elysiajs/html";
 import { Base } from "./layout/Base";
 import { join } from "node:path";
@@ -79,7 +80,7 @@ const app = new Elysia()
     const title = await (async (): Promise<string> => {
       const res = await fetch(`${process.env.API_ENDPOINT}/articles/${id}`);
       if (res.ok) {
-        const json = (await res.json()) as articleT;
+        const json = await parseJson<articleT>(res);
         return json.title;
       } else {
         throw new NotFoundError("Cannot find article");

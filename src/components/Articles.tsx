@@ -3,6 +3,7 @@ import { Card } from "./Card";
 import { join } from "node:path";
 import { articleListT } from "../types/article";
 import { contentPerPage } from "../consts";
+import { parseJson } from "../utils/parseJson";
 
 const get = async (page: number) => {
   const builtURL = new URL(`${process.env.API_ENDPOINT}/articles`);
@@ -12,7 +13,7 @@ const get = async (page: number) => {
   builtURL.searchParams.append("limit", `${contentPerPage}`);
   const res = await fetch(builtURL);
   if (res.ok) {
-    const data = (await res.json()) as articleListT;
+    const data = await parseJson<articleListT>(res);
     return data;
   } else return null;
 };

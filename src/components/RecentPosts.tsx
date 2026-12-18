@@ -2,13 +2,14 @@ import { Html } from "@elysiajs/html";
 import { Card } from "./Card";
 import { join } from "node:path";
 import { articleListT } from "../types/article";
+import { parseJson } from "../utils/parseJson";
 
 const get = async () => {
   const url = new URL(`${process.env.API_ENDPOINT}/articles`);
   url.searchParams.append("limit", "5");
   const res = await fetch(url);
   if (res.ok) {
-    const data = (await res.json()) as articleListT;
+    const data = await parseJson<articleListT>(res);
     return data;
   } else return null;
 };

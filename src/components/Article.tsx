@@ -3,12 +3,13 @@ import { bundledLanguages } from "shiki";
 import { join } from "node:path";
 import { Card } from "./Card";
 import { convert } from "../utils/convert";
+import { parseJson } from "../utils/parseJson";
 import { articleT } from "../types/article";
 
 export async function Article(id: string, fromRoot = false) {
   const res = await fetch(`${process.env.API_ENDPOINT}/articles/${id}`);
   if (!res.ok) return <div>Error: API Returned {res.status}</div>;
-  const json = (await res.json()) as articleT;
+  const json = await parseJson<articleT>(res);
   const html = await convert(json.body);
   const style = await Bun.file(join(__dirname, "../assets/article.css")).text();
   return (
